@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DiabConecta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        body { font-family: system-ui, sans-serif; }
+        .screen { display: none; }
+        .screen.active { display: block; }
+        .chat-bubble { max-width: 80%; padding: 12px 18px; border-radius: 20px; }
+        .map-container { height: 420px; background: linear-gradient(to bottom, #e0f2fe, #bae6fd); }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+<div class="max-w-md mx-auto bg-white min-h-screen shadow-2xl overflow-hidden">
+
+    <!-- HEADER -->
+    <nav class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white p-4 fixed w-full max-w-md z-50">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <i class="fas fa-heartbeat text-3xl"></i>
+                <h1 class="text-2xl font-bold">DiabConecta</h1>
+            </div>
+        </div>
+    </nav>
+
+    <div class="pt-16 pb-20 min-h-screen">
+
+        <!-- ==================== LOGIN ==================== -->
+        <div id="screen-login" class="screen active p-6">
+            <div class="text-center py-12">
+                <i class="fas fa-heartbeat text-8xl text-emerald-500 mb-6"></i>
+                <h2 class="text-4xl font-bold">DiabConecta</h2>
+                <p class="text-gray-600">Conectando quem entende</p>
+            </div>
+            <input id="email" type="email" placeholder="Seu email" class="w-full p-4 border rounded-2xl mb-4 text-lg">
+            <button onclick="sendOTP()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-4 rounded-2xl font-bold text-lg">Enviar OTP</button>
+            
+            <div id="otp-section" class="hidden mt-6">
+                <input id="otp" type="text" maxlength="6" placeholder="123456" class="w-full p-6 border rounded-2xl text-center text-3xl tracking-widest">
+                <button onclick="verifyLogin()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-4 rounded-2xl font-bold mt-4">Entrar</button>
+            </div>
+        </div>
+
+        <!-- ==================== MAPA ==================== -->
+        <div id="screen-map" class="screen p-4">
+            <h2 class="text-xl font-bold mb-4">🗺️ Pessoas por perto</h2>
+            <div class="map-container rounded-3xl overflow-hidden relative">
+                <div class="absolute inset-0 bg-[radial-gradient(circle,#10b981_1px,transparent_1px)] [background-size:30px_30px] opacity-30"></div>
+            </div>
+            <div id="nearby-users" class="mt-6 space-y-4"></div>
+        </div>
+
+        <!-- ==================== CONVERSAS ==================== -->
+        <div id="screen-chatlist" class="screen p-4">
+            <h2 class="text-2xl font-bold mb-4">💬 Conversas</h2>
+            <div id="chat-list-container" class="space-y-3"></div>
+        </div>
+
+        <!-- ==================== CHAT ==================== -->
+        <div id="screen-chat" class="screen flex flex-col h-[calc(100vh-4rem)]">
+            <div class="p-4 border-b flex items-center gap-3 bg-white">
+                <button onclick="backToChatList()" class="text-3xl pr-3">←</button>
+                <img id="chat-header-avatar" src="" class="w-12 h-12 rounded-full">
+                <div>
+                    <h3 id="chat-header-name" class="font-bold text-lg"></h3>
+                    <p class="text-emerald-500 text-sm">online</p>
+                </div>
+            </div>
+            <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50"></div>
+            <div class="p-4 bg-white border-t">
+                <div class="flex gap-2">
+                    <button onclick="sendPhoto()" class="p-4 bg-gray-100 rounded-2xl"><i class="fas fa-camera text-xl"></i></button>
+                    <input id="message-input" type="text" placeholder="Digite sua mensagem..." 
+                           class="flex-1 border rounded-3xl px-5 py-4 focus:outline-none">
+                    <button onclick="sendTextMessage()" class="bg-emerald-600 text-white w-14 h-14 rounded-2xl">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== PERFIL ==================== -->
+        <div id="screen-profile" class="screen p-6">
+            <div class="text-center">
+                <div onclick="changeAvatar()" class="inline-block relative cursor-pointer">
+                    <img id="profile-avatar" src="https://i.pravatar.cc/300" class="w-40 h-40 rounded-full border-4 border-emerald-500 object-cover">
+                    <div class="absolute bottom-2 right-2 bg-emerald-600 text-white p-3 rounded-full"><i class="fas fa-camera"></i></div>
+                </div>
+                <h2 id="profile-name-display" class="text-3xl font-bold mt-4"></h2>
+                <p id="profile-email-display" class="text-gray-500"></p>
+            </div>
+
+            <div class="mt-10 space-y-6">
+                <div>
+                    <label class="block text-sm font-medium mb-2">Tipo de Diabetes</label>
+                    <select id="diabetes-type" class="w-full p-4 border rounded-2xl text-lg">
+                        <option value="Tipo 1">Tipo 1</option>
+                        <option value="Tipo 2">Tipo 2</option>
+                        <option value="Gestacional">Gestacional</option>
+                    </select>
+                </div>
+                <button onclick="saveProfile()" class="w-full bg-emerald-600 text-white py-5 rounded-2xl font-bold text-lg">Salvar Alterações</button>
+                <button onclick="logout()" class="w-full text-red-600 py-5 font-bold">Sair da Conta</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <div class="fixed bottom-0 w-full max-w-md mx-auto bg-white border-t flex text-3xl py-3 text-gray-600">
+        <button onclick="showScreen('map')" class="flex-1"><i class="fas fa-map-marker-alt"></i></button>
+        <button onclick="showScreen('chatlist')" class="flex-1"><i class="fas fa-comments"></i></button>
+        <button onclick="showDonationModal()" class="flex-1 text-orange-500"><i class="fas fa-hand-holding-medical"></i></button>
+        <button onclick="showScreen('profile')" class="flex-1"><i class="fas fa-user"></i></button>
+    </div>
+</div>
+
+<!-- Modal Doação -->
+<div id="donation-modal" class="hidden fixed inset-0 bg-black/70 flex items-end">
+    <div class="bg-white w-full rounded-t-3xl p-6">
+        <h3 class="text-2xl font-bold mb-4">Nova Doação</h3>
+        <input id="donation-item" placeholder="Ex: Insulina Lantus 10ml" class="w-full p-4 border rounded-2xl mb-3">
+        <textarea id="donation-desc" placeholder="Quantidade e observações..." class="w-full p-4 border rounded-3xl h-32"></textarea>
+        <button onclick="publishDonation()" class="w-full bg-orange-500 text-white py-5 rounded-2xl mt-6 font-bold">Publicar Doação</button>
+        <button onclick="hideDonationModal()" class="w-full py-4 text-gray-500">Cancelar</button>
+    </div>
+</div>
+
+<script>
+// ====================== DADOS ======================
+let currentUser = null;
+let currentChatId = null;
+let chats = {};
+let users = [
+    { id: 1, name: "Ana Clara", avatar: "https://i.pravatar.cc/150?u=1", type: "Tipo 1" },
+    { id: 2, name: "João Pedro", avatar: "https://i.pravatar.cc/150?u=2", type: "Tipo 2" },
+    { id: 3, name: "Maria Luísa", avatar: "https://i.pravatar.cc/150?u=3", type: "Tipo 1" }
+];
+
+// ====================== FUNÇÕES ======================
+function showScreen(screen) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(`screen-${screen}`).classList.add('active');
+    
+    if (screen === 'chatlist') loadChatList();
+    if (screen === 'map') loadNearbyUsers();
+}
+
+function sendOTP() {
+    const email = document.getElementById('email').value.trim();
+    if (!email) return alert("Digite seu email!");
+    document.getElementById('otp-section').classList.remove('hidden');
+}
+
+function verifyLogin() {
+    const otp = document.getElementById('otp').value;
+    if (otp !== "123456") return alert("OTP incorreto! Use 123456");
+
+    const email = document.getElementById('email').value;
+    currentUser = {
+        id: Date.now(),
+        name: email.split('@')[0],
+        email: email,
+        avatar: `https://i.pravatar.cc/300?u=${Date.now()}`,
+        diabetesType: "Tipo 1"
+    };
+    localStorage.setItem('diabUser', JSON.stringify(currentUser));
+    showScreen('map');
+    loadNearbyUsers();
+}
+
+// Mapa
+function loadNearbyUsers() {
+    const container = document.getElementById('nearby-users');
+    container.innerHTML = '';
+    users.forEach(user => {
+        const div = document.createElement('div');
+        div.className = "bg-white p-5 rounded-3xl shadow flex items-center gap-4 cursor-pointer hover:shadow-lg";
+        div.innerHTML = `
+            <img src="${user.avatar}" class="w-16 h-16 rounded-2xl">
+            <div class="flex-1">
+                <p class="font-bold text-lg">${user.name}</p>
+                <p class="text-emerald-600">${user.type}</p>
+            </div>
+            <button onclick="startChat(${user.id}); event.stopImmediatePropagation()" 
+                    class="bg-emerald-100 text-emerald-700 px-6 py-3 rounded-2xl font-medium">Conversar</button>
+        `;
+        container.appendChild(div);
+    });
+}
+
+// Chat
+function startChat(userId) {
+    currentChatId = userId;
+    const user = users.find(u => u.id === userId);
+    document.getElementById('chat-header-name').textContent = user.name;
+    document.getElementById('chat-header-avatar').src = user.avatar;
+    showScreen('chat');
+    loadChatMessages();
+}
+
+function loadChatMessages() {
+    const container = document.getElementById('chat-messages');
+    container.innerHTML = '';
+    if (!chats[currentChatId]) chats[currentChatId] = [];
+    
+    chats[currentChatId].forEach(msg => {
+        const isMe = msg.fromMe;
+        const div = document.createElement('div');
+        div.className = `flex ${isMe ? 'justify-end' : 'justify-start'}`;
+        if (msg.image) {
+            div.innerHTML = `<img src="${msg.image}" class="max-w-[70%] rounded-3xl mt-2">`;
+        } else {
+            div.innerHTML = `<div class="chat-bubble \( {isMe ? 'bg-emerald-600 text-white' : 'bg-white shadow'}"> \){msg.text}</div>`;
+        }
+        container.appendChild(div);
+    });
+    container.scrollTop = container.scrollHeight;
+}
+
+function sendTextMessage() {
+    const input = document.getElementById('message-input');
+    if (!input.value.trim() || !currentChatId) return;
+    
+    if (!chats[currentChatId]) chats[currentChatId] = [];
+    chats[currentChatId].push({ text: input.value, fromMe: true });
+    loadChatMessages();
+    input.value = '';
+}
+
+function sendPhoto() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = e => {
+        const file = e.target.files[0];
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+            if (!chats[currentChatId]) chats[currentChatId] = [];
+            chats[currentChatId].push({ image: ev.target.result, fromMe: true });
+            loadChatMessages();
+        };
+        reader.readAsDataURL(file);
+    };
+    input.click();
+}
+
+// Perfil
+function loadProfile() {
+    const saved = localStorage.getItem('diabUser');
+    if (saved) {
+        currentUser = JSON.parse(saved);
+        document.getElementById('profile-name-display').textContent = currentUser.name;
+        document.getElementById('profile-email-display').textContent = currentUser.email;
+        document.getElementById('profile-avatar').src = currentUser.avatar || 'https://i.pravatar.cc/300';
+    }
+}
+
+function saveProfile() {
+    if (currentUser) {
+        currentUser.diabetesType = document.getElementById('diabetes-type').value;
+        localStorage.setItem('diabUser', JSON.stringify(currentUser));
+        alert("✅ Perfil salvo com sucesso!");
+    }
+}
+
+function changeAvatar() {
+    alert("Em um app real, você poderia escolher uma foto da galeria.");
+}
+
+// Doação
+function showDonationModal() {
+    document.getElementById('donation-modal').classList.remove('hidden');
+}
+
+function hideDonationModal() {
+    document.getElementById('donation-modal').classList.add('hidden');
+}
+
+function publishDonation() {
+    hideDonationModal();
+    alert("✅ Doação publicada com sucesso! Outros usuários podem ver.");
+}
+
+// Chat List
+function loadChatList() {
+    const container = document.getElementById('chat-list-container');
+    container.innerHTML = '';
+    users.forEach(user => {
+        const div = document.createElement('div');
+        div.className = "flex items-center gap-4 bg-white p-4 rounded-3xl shadow cursor-pointer";
+        div.onclick = () => startChat(user.id);
+        div.innerHTML = `
+            <img src="${user.avatar}" class="w-14 h-14 rounded-2xl">
+            <div class="flex-1">
+                <p class="font-semibold">${user.name}</p>
+                <p class="text-sm text-gray-500">Toque para conversar</p>
+            </div>
+        `;
+        container.appendChild(div);
+    });
+}
+
+function backToChatList() {
+    showScreen('chatlist');
+}
+
+function logout() {
+    if (confirm("Deseja realmente sair?")) {
+        localStorage.clear();
+        location.reload();
+    }
+}
+
+// ====================== INICIALIZAÇÃO ======================
+window.onload = () => {
+    const savedUser = localStorage.getItem('diabUser');
+    if (savedUser) {
+        currentUser = JSON.parse(savedUser);
+        showScreen('map');
+        loadNearbyUsers();
+        loadProfile();
+    } else {
+        showScreen('login');
+    }
+};
+</script>
+</body>
+</html>
